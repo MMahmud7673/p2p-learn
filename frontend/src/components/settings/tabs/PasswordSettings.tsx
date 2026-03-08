@@ -1,0 +1,31 @@
+export default function PasswordSettings() {
+  return (
+    <div className="bg-card-dark border border-surface-dark rounded-2xl p-6 space-y-4">
+
+      <h2 className="text-xl font-bold">
+        Change Password
+      </h2>
+
+      <div className="space-y-3">
+
+        <input
+          type="password"
+          className="w-full bg-surface-dark p-3 rounded-xl"
+          placeholder="Current password"
+        />
+
+        <input
+          type="password"
+          className="w-full bg-surface-dark p-3 rounded-xl"
+          placeholder="New password"
+        />
+
+      </div>
+
+      <button className="bg-primary text-white px-6 py-3 rounded-xl font-bold">
+        Update Password
+      </button>
+
+    </div>
+  );
+}
