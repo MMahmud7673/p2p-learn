@@ -1,15 +1,16 @@
-type Day = { key: string; label: string; date: number; isToday?: boolean };
+import type { WeekDay } from "@/lib/calendar/week";
 
-export default function WeekHeaderRow({ days }: { days: Day[] }) {
+export default function WeekHeaderRow({ days }: { days: WeekDay[] }) {
   return (
     <div className="grid grid-cols-[80px_1fr_1fr_1fr_1fr_1fr_1fr_1fr] border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-surface-dark/30">
       <div className="p-4" />
+
       {days.map((d) => (
         <div
           key={d.key}
           className={[
             "p-4 text-center border-l border-slate-200 dark:border-slate-800 relative",
-            d.isToday ? "bg-primary/10" : "opacity-50",
+            d.isToday ? "bg-primary/10" : "",
           ].join(" ")}
         >
           <p
@@ -20,6 +21,7 @@ export default function WeekHeaderRow({ days }: { days: Day[] }) {
           >
             {d.label}
           </p>
+
           <p
             className={[
               "text-lg font-extrabold",

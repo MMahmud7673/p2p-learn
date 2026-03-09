@@ -5,6 +5,7 @@ export type CalendarSlot = {
   title: string;
   categoryLabel: string;
   categoryIcon: string;
+  focus: string;
   type: CalendarSlotType;
   start: string;
   end: string;

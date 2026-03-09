@@ -1,23 +1,30 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CATEGORY_FOCUS_OPTIONS } from "@/lib/calendar/focus-options";
 
 type Role = "teacher" | "learner";
+
+type SlotFormPayload = {
+  id?: string;
+  dayIndex: number | null;
+  role: Role;
+  category: string;
+  focus: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+};
 
 type Props = {
   open: boolean;
   initialDay?: number | null;
   initialStartTime?: string | null;
+  initialValues?: SlotFormPayload | null;
+  mode?: "create" | "edit";
   onClose: () => void;
-  onSave?: (payload: {
-    dayIndex: number | null;
-    role: Role;
-    category: string;
-    focus: string;
-    title: string;
-    startTime: string;
-    endTime: string;
-  }) => void;
+  onSave?: (payload: SlotFormPayload) => void;
+  isTodaySelection?: boolean;
 };
 
 function getMinStartTime() {
@@ -30,39 +37,88 @@ function getMinStartTime() {
   return `${hh}:${mm}`;
 }
 
+function addOneHour(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  let endHour = h + 1;
+  let endMinute = m;
+
+  if (endHour > 23) {
+    endHour = 23;
+    endMinute = 59;
+  }
+
+  return `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(
+    2,
+    "0"
+  )}`;
+}
+
 export default function CreateSlotModal({
   open,
   initialDay = null,
   initialStartTime = null,
+  initialValues = null,
+  mode = "create",
   onClose,
   onSave,
+  isTodaySelection = false,
 }: Props) {
   const [role, setRole] = useState<Role>("teacher");
   const [category, setCategory] = useState("IT & Software");
-  const [focus, setFocus] = useState("");
+  const [focus, setFocus] = useState("React.js");
   const [title, setTitle] = useState("");
   const [startTime, setStartTime] = useState("14:00");
   const [endTime, setEndTime] = useState("16:00");
 
-  useEffect(() => {
-    if (open) {
-      if (initialStartTime) {
-        setStartTime(initialStartTime);
-
-        const [h, m] = initialStartTime.split(":").map(Number);
-        let endHour = h + 1;
-        let endMinute = m;
-        if (endHour > 23) endHour = 23;
-
-        setEndTime(
-          `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")}`
-        );
-      }
-    }
-  }, [open, initialStartTime]);
-
   const minStartTime = useMemo(() => getMinStartTime(), []);
-  const invalidStart = startTime < minStartTime;
+  const availableFocusOptions = CATEGORY_FOCUS_OPTIONS[category] ?? [];
+
+  // Focus optionlarni category bilan sync qilish
+  useEffect(() => {
+    const options = CATEGORY_FOCUS_OPTIONS[category] ?? [];
+
+    if (options.length === 0) {
+      setFocus("");
+      return;
+    }
+
+    if (!options.includes(focus)) {
+      setFocus(options[0]);
+    }
+  }, [category, focus]);
+
+  // Modal ochilganda create/edit qiymatlarini to‘g‘ri yuklash
+  useEffect(() => {
+    if (!open) return;
+
+    // Edit mode
+    if (initialValues) {
+      setRole(initialValues.role);
+      setCategory(initialValues.category);
+      setFocus(initialValues.focus);
+      setTitle(initialValues.title);
+      setStartTime(initialValues.startTime);
+      setEndTime(initialValues.endTime);
+      return;
+    }
+
+    // Create mode reset
+    setRole("teacher");
+    setCategory("IT & Software");
+    setFocus("React.js");
+    setTitle("");
+
+    if (initialStartTime) {
+      setStartTime(initialStartTime);
+      setEndTime(addOneHour(initialStartTime));
+    } else {
+      setStartTime("14:00");
+      setEndTime("16:00");
+    }
+  }, [open, initialStartTime, initialValues]);
+
+  const invalidStart =
+    mode === "create" && isTodaySelection ? startTime < minStartTime : false;
   const invalidRange = endTime <= startTime;
   const isInvalid = invalidStart || invalidRange || !title.trim();
 
@@ -72,7 +128,8 @@ export default function CreateSlotModal({
     if (isInvalid) return;
 
     onSave?.({
-      dayIndex: initialDay,
+      id: initialValues?.id,
+      dayIndex: initialValues?.dayIndex ?? initialDay,
       role,
       category,
       focus,
@@ -90,7 +147,9 @@ export default function CreateSlotModal({
         <div className="p-8">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h3 className="text-2xl font-black tracking-tight">Create Slot</h3>
+              <h3 className="text-2xl font-black tracking-tight">
+                {mode === "edit" ? "Edit Slot" : "Create Slot"}
+              </h3>
               <p className="text-sm text-muted-text">
                 Define your availability and session details.
               </p>
@@ -120,7 +179,9 @@ export default function CreateSlotModal({
                       : "text-muted-text hover:text-white",
                   ].join(" ")}
                 >
-                  <span className="material-symbols-outlined text-xl">school</span>
+                  <span className="material-symbols-outlined text-xl">
+                    school
+                  </span>
                   Teacher
                 </button>
 
@@ -133,7 +194,9 @@ export default function CreateSlotModal({
                       : "text-muted-text hover:text-white",
                   ].join(" ")}
                 >
-                  <span className="material-symbols-outlined text-xl">person_search</span>
+                  <span className="material-symbols-outlined text-xl">
+                    person_search
+                  </span>
                   Learner
                 </button>
               </div>
@@ -161,13 +224,18 @@ export default function CreateSlotModal({
                 <label className="text-xs font-bold text-muted-text uppercase tracking-widest">
                   Focus Direction
                 </label>
-                <input
+
+                <select
                   value={focus}
                   onChange={(e) => setFocus(e.target.value)}
                   className="w-full bg-surface-dark border-slate-700 rounded-xl py-3 px-4 text-sm"
-                  placeholder="e.g. React.js"
-                  type="text"
-                />
+                >
+                  {availableFocusOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -229,9 +297,11 @@ export default function CreateSlotModal({
                 </p>
               )}
 
-              {!invalidStart && !invalidRange && (
+              {!invalidStart && !invalidRange && mode === "create" && (
                 <p className="text-[10px] text-primary/80 font-bold flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-xs">verified</span>
+                  <span className="material-symbols-outlined text-xs">
+                    verified
+                  </span>
                   Valid slot: Minimum 20 mins from now.
                 </p>
               )}
@@ -252,7 +322,7 @@ export default function CreateSlotModal({
             disabled={isInvalid}
             className="flex-[2] bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl shadow-lg shadow-primary/20 transition-all flex items-center justify-center gap-2"
           >
-            Save Slot
+            {mode === "edit" ? "Save Changes" : "Save Slot"}
           </button>
         </div>
       </div>
